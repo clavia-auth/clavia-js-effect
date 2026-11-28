@@ -40,7 +40,11 @@ first slice.
 - **Clavia's security invariants hold on the client side too**: PKCE (S256) always; redirect URIs and issuers
   compared exactly; a refresh token used once; secrets and tokens never logged.
 - **Depends on**: clavia-js-core.
-- Document every public export, with an example; a breaking change is a major version.
+- **Versions of its own.** `@clavia-auth/effect` follows Semantic Versioning apart from Clavia and the other SDKs
+  (`sdks.md` §2, _Versions_); each release states the `@clavia-auth/core` range it supports and the Clavia releases
+  it is tested against (**ticket-release**); a milestone names a Clavia release, not this package's version.
+- Document every public export, with an example; a breaking change is a minor version before 1.0, a major one
+  after.
 
 ## Definition of done
 
