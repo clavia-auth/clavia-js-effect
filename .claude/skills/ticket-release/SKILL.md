@@ -62,7 +62,7 @@ The peer range on the core follows what this package needs: before 1.0, `^0.2.0`
 - Branch `chore/release-X.Y.Z`, pull request `Release X.Y.Z` with `Part of` the issue it ships, as
   in **ticket-work**.
 
-## 4. Publish, only after the maintainer merges and says go
+## 4. Publish, only after the release pull request is merged and the maintainer says go
 
 Tagging publishes on npm, and a version published there can never be published again: it waits
 for an explicit go. What the workflow needs and does is in `docs/RELEASING.md`.
