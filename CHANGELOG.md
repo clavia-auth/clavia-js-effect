@@ -7,11 +7,16 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `@clavia-auth/core` `^0.4.0` (was `^0.3.0`), the first core that gives `AccessToken.machine`, which
+  is now required: a handler never has to consider its absence. An application on core 0.3 moves to 0.4.
+
 ### Added
 
 - `AccessToken.machine`: whether the token is a client acting as itself (its `sub` is its `client_id`). A route's
-  `acr` and `maxAge` spare such a token, as `@clavia-auth/core` does from clavia-auth/clavia-js-core#42. It is
-  optional, absent with a core that doesn't give it yet (`^0.3.0`); tell a machine by it, not by `sub === null`.
+  `acr` and `maxAge` spare such a token, as `@clavia-auth/core` 0.4 does (clavia-auth/clavia-js-core#42). Tell a
+  machine by it, not by `sub === null`.
 
 ## [0.1.0] - 2026-11-29
 
