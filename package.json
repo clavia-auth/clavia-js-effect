@@ -1,0 +1,77 @@
+{
+  "name": "@clavia-auth/effect",
+  "version": "0.0.0",
+  "description": "Clavia for Effect applications: a ClaviaClient service, typed errors, Schema claims and an HttpApi middleware, on @clavia-auth/core.",
+  "license": "BSD-3-Clause",
+  "author": "Phayne Limited (https://phayne.io)",
+  "homepage": "https://github.com/clavia-auth/clavia-js-effect#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clavia-auth/clavia-js-effect.git"
+  },
+  "bugs": {
+    "url": "https://github.com/clavia-auth/clavia-js-effect/issues"
+  },
+  "keywords": [
+    "clavia",
+    "effect",
+    "oauth",
+    "openid-connect",
+    "sdk"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "clavia": {
+    "release": "0.6.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "vitest run --config vitest.e2e.config.ts",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "@clavia-auth/core": "^0.3.0",
+    "@effect/platform": "^0.97.4",
+    "effect": "^3.22.5"
+  },
+  "devDependencies": {
+    "@clavia-auth/core": "^0.3.0",
+    "@effect/platform": "^0.97.4",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "effect": "^3.22.5",
+    "eslint": "^10.16.0",
+    "ioredis": "^6.1.0",
+    "playwright": "^1.65.1",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "undici": "^8.14.0",
+    "vitest": "^5.1.2"
+  }
+}

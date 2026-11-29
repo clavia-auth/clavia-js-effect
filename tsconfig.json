@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"],
+    // The examples run as TypeScript in Node.js, which needs the `.ts` of a relative import.
+    "allowImportingTsExtensions": true,
+    // The examples import the package by its name, as an application does: checked against the sources here, run
+    // against the build (dist) by Node.js.
+    "paths": {
+      "@clavia-auth/effect": ["./src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "examples", "*.ts"]
+}
