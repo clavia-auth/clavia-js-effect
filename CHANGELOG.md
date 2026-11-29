@@ -7,6 +7,11 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
+`AccessToken.machine` tells a client acting as itself from a person's token, on `@clavia-auth/core` `^0.4.0`, whose
+token checks spare such a token a route's sign-in level and age. Tested against Clavia 0.6.1 and `edge`.
+
 ### Changed
 
 - **Breaking:** `@clavia-auth/core` `^0.4.0` (was `^0.3.0`), the first core that gives `AccessToken.machine`, which
@@ -44,5 +49,6 @@ and an example Effect API accepts JWT, opaque and DPoP-bound tokens from Clavia 
   outside an `HttpApi`. Effect marks `effect/http-api` unstable: an Effect minor version may need an update of this
   package.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/clavia-auth/clavia-js-effect/releases/tag/v0.1.0
