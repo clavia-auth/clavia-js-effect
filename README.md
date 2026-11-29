@@ -8,6 +8,19 @@ The Clavia SDK for applications built with [Effect](https://effect.website) 4, o
 npm install @clavia-auth/effect @clavia-auth/core effect
 ```
 
+## Try it
+
+Two runnable examples, each with the steps that get it running against a Clavia:
+
+- [`examples/app`](examples/app/README.md): an Effect application signing people in. Register a confidential client
+  at Clavia with its three addresses, start it with your client and a Redis, open `/`, and sign in: the page shows
+  the person from the session, and `/tokens` shows twenty fibres sharing one refresh.
+- [`examples/api`](examples/api/README.md): an Effect `HttpApi` checking access tokens. Start it with your API's
+  identifier, call `GET /reports` with a token from Clavia, and it answers who the token acts for, or the refusal
+  with its challenge.
+
+Both are what the end-to-end tests run against Clavia's stack, every night too.
+
 ## Signing people in
 
 ```ts
@@ -86,11 +99,12 @@ Every SDK follows the standards only, configures itself from the issuer, and dep
 
 ## The Clavia SDKs
 
-| Repository                                                          | Package               | For                                                          |
-| ------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------ |
-| [clavia-js-core](https://github.com/clavia-auth/clavia-js-core)     | `@clavia-auth/core`   | Any JavaScript or TypeScript backend; the base of the others |
-| [clavia-js-next](https://github.com/clavia-auth/clavia-js-next)     | `@clavia-auth/next`   | Next.js App Router applications                              |
-| [clavia-js-effect](https://github.com/clavia-auth/clavia-js-effect) | `@clavia-auth/effect` | Effect applications                                          |
+| Repository                                                          | Package                  | For                                                          |
+| ------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------ |
+| [clavia-js-core](https://github.com/clavia-auth/clavia-js-core)     | `@clavia-auth/core`      | Any JavaScript or TypeScript backend; the base of the others |
+| [clavia-js-next](https://github.com/clavia-auth/clavia-js-next)     | `@clavia-auth/next`      | Next.js App Router applications                              |
+| [clavia-js-effect](https://github.com/clavia-auth/clavia-js-effect) | `@clavia-auth/effect`    | Effect applications                                          |
+| [clavia-php](https://github.com/clavia-auth/clavia-php)             | `clavia-auth/clavia-php` | PHP applications and APIs (PSR-7, PSR-15)                    |
 
 [Clavia](https://github.com/clavia-auth/clavia) is an open-source OAuth 2.1 / OpenID Connect authorization server.
 
