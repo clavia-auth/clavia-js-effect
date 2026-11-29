@@ -8,9 +8,9 @@ This repository is the Clavia SDK for applications built with [Effect](https://e
 [Effect](https://github.com/clavia-auth/clavia-js-effect)) for applications that sign people in with
 [Clavia](https://github.com/clavia-auth/clavia), an OAuth 2.1 / OpenID Connect authorization server.
 
-**Status: planned.** The SDKs are designed in clavia#224 (`docs/design/sdks.md` in clavia). Until that design
-is agreed, this repository holds its setup only; the toolchain (package, TypeScript, tests, CI) arrives with the
-first slice.
+**Status: first slice.** The SDKs are designed in clavia#224 (`docs/design/sdks.md` in clavia). The package, its
+toolchain, `ClaviaClient`, the tagged errors, the `Schema` claims and the `HttpApi` middleware are here (slice 8),
+on `@clavia-auth/core` `^0.3.0` and Effect 4.
 
 ## Working agreements
 
@@ -26,9 +26,23 @@ first slice.
 
 - **`ClaviaClient` as a service**, provided by a `Layer` built from `Config` (the issuer, the client).
 - **Typed errors**: the core's errors as `Data.TaggedError`s, in the type signatures.
-- **`Schema`** for claims and metadata; `@effect/platform`'s `HttpClient` for outbound calls.
+- **`Schema`** for claims. Outbound calls are the core's, on the Fetch API: protocol logic lives there, and an
+  application passes its own `fetch` when it needs to.
 - **An `HttpApi` middleware** that checks access tokens (RFC 9068, introspection, DPoP) on an API's routes.
 - **Refresh serialised** with a `Semaphore` in the process, and the shared store's lock across processes.
+
+## Layout
+
+- `src/client.ts`: `ClaviaClient` (the service, its `Layer` from `Config`, the per-browser `Semaphore`),
+  `currentSession`.
+- `src/errors.ts`: the core's errors as `Data.TaggedError`s, one to one, and `fromCore`.
+- `src/schema.ts`: `Person`, `CurrentSession`, `AccessToken`.
+- `src/api.ts`: `ClaviaVerifier`, `ClaviaAuthentication` (the `HttpApi` middleware), `CurrentAccessToken`, `verify`.
+- `examples/app` and `examples/api`: an Effect application and an Effect API, run with `node` (TypeScript as it is)
+  against the build; `examples/support.ts` is Node.js's server in front of their handlers.
+- `test/`: unit tests against core's `fakeProvider` and memory stores; `test/e2e/`: the examples against clavia's
+  stack (`test/e2e/README.md`), run by `npm run e2e`, not by `npm run check`.
+- Releasing is `docs/RELEASING.md`: a tag publishes on npm with provenance.
 
 ## Rules
 
@@ -36,7 +50,10 @@ first slice.
   tokens), RFC 7662 (introspection), RFC 9470 (step-up), Back-Channel Logout 1.0. The SDK configures itself from
   the issuer and works with any conformant server; cite the section a non-obvious decision follows.
 - **Built on `@clavia-auth/core`** (clavia-js-core): protocol logic lives there, never here. This package gives it an Effect-native surface.
-- **Effect is a peer dependency**, never bundled.
+- **Effect is a peer dependency**, never bundled: `effect` 4 alone, as the design states (§2, _Runtimes_); its
+  HTTP modules are `effect/http` and `effect/http-api`. Effect marks those modules unstable, so an Effect minor
+  version may need this package updated: the CI and end-to-end runs on Dependabot's update show it. A new Effect
+  major is a design change first.
 - **Clavia's security invariants hold on the client side too**: PKCE (S256) always; redirect URIs and issuers
   compared exactly; a refresh token used once; secrets and tokens never logged.
 - **Depends on**: clavia-js-core.

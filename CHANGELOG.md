@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to `@clavia-auth/effect` are written here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) with a version of its own. Each release states the
+`@clavia-auth/core` range it supports and the Clavia releases it is tested against.
+
+## [Unreleased]
+
+### Added
+
+- `ClaviaClient`: sign-in for an Effect 4 application on `@clavia-auth/core` (`^0.3.0`), as a service. `session`,
+  `accessToken`, `fetch(url)`, `handle` and `hasSessionCookie` read the request being served from the context.
+  `ClaviaClient.layer()` builds it from `Config` (`CLAVIA_ISSUER`, `CLAVIA_CLIENT_ID`, `CLAVIA_CLIENT_SECRET`,
+  `CLAVIA_APP_URL`, `CLAVIA_SESSION_KEY`, the secrets as `Config.redacted`); without stores, sessions are kept in
+  memory, refused in production.
+- Refreshes serialised by a `Semaphore` in the process, on top of the store's lock across processes: fibres asking
+  for a due token at once make one refresh.
+- The core's errors as `Data.TaggedError`s, one to one and with the same `_tag`: `SignInRefused`, `StepUpRequired`,
+  `TokenRefused`, `ManagementError` (`ClaviaError`, `fromCore`).
+- `Person`, `CurrentSession` and `AccessToken`, as `Schema`s: what the session and an accepted token are decoded
+  with.
+- `ClaviaAuthentication`: an `HttpApi` middleware checking access tokens on `@clavia-auth/core/api`, one class per
+  set of requirements (`ClaviaAuthentication.Service`), the accepted token provided as `CurrentAccessToken`, a
+  refusal answered as the core renders it. `ClaviaVerifier` provides the verifier, and `verify()` checks a request
+  outside an `HttpApi`. Effect marks `effect/http-api` unstable: an Effect minor version may need an update of this
+  package.
