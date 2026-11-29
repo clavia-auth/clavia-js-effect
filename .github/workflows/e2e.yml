@@ -5,13 +5,19 @@ name: End to end
 # production Caddyfile and a test certificate, PHP-FPM, PostgreSQL, Redis, OpenFGA, Mailpit), run from the
 # published image of the Clavia release package.json states (clavia.release) and from `edge`
 # (docs/design/sdks.md §2, *Versions*; clavia's docs/design/end-to-end-scenarios.md).
+# It also runs every night, since Clavia's `edge` moves every day without this repository noticing; a scheduled or
+# dispatched run that fails opens or updates one issue labelled `e2e`, as clavia's conformance workflow does.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "53 4 * * *"
+  workflow_dispatch:
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  # A nightly run never cancels a push's, nor the reverse.
+  group: e2e-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
@@ -109,3 +115,32 @@ jobs:
       - name: Stop the stack
         if: always() && steps.changes.outputs.code == 'true'
         run: clavia/test/e2e/down.sh
+
+  report:
+    name: Report a nightly failure
+    needs: stack
+    if: failure() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the e2e issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The nightly end-to-end run of $(date -u +%F) failed: ${RUN_URL}"
+            echo
+            echo "It runs the example application and API against Clavia's stack, from the release package.json states and from \`edge\`: the run's log says which leg failed and where."
+          } > body.md
+          gh label create e2e --repo "${GITHUB_REPOSITORY}" --color B60205 \
+            --description "The nightly end-to-end run against Clavia's stack failed" 2>/dev/null || true
+          issue=$(gh issue list --repo "${GITHUB_REPOSITORY}" --label e2e --state open --json number --jq '.[0].number // empty')
+          if [ -n "${issue}" ]; then
+            gh issue comment "${issue}" --repo "${GITHUB_REPOSITORY}" --body-file body.md
+          else
+            gh issue create --repo "${GITHUB_REPOSITORY}" --label e2e \
+              --title "The nightly end-to-end run failed" --body-file body.md
+          fi
