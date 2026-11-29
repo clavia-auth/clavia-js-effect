@@ -85,7 +85,7 @@ export class ClaviaClient extends Context.Service<ClaviaClient, ClaviaClientServ
 ) {
   /**
    * The service from `Config` (`CLAVIA_ISSUER`, `CLAVIA_CLIENT_ID`, `CLAVIA_CLIENT_SECRET`, `CLAVIA_APP_URL`,
-   * `CLAVIA_SESSION_KEY`, the secrets read as `Config.redacted`), each overridden by an option. Without stores, they
+   * `CLAVIA_SESSION_KEY`, the secrets read as `Config.Redacted`), each overridden by an option. Without stores, they
    * are kept in memory: for development only, refused when `NODE_ENV` is `production`.
    */
   static layer(options: ClaviaLayerOptions = {}): Layer.Layer<ClaviaClient, Config.ConfigError> {
