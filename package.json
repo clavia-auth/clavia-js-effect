@@ -1,6 +1,6 @@
 {
   "name": "@clavia-auth/effect",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Clavia for Effect applications: a ClaviaClient service, typed errors, Schema claims and an HttpApi middleware, on @clavia-auth/core.",
   "license": "BSD-3-Clause",
   "author": "Phayne Limited (https://phayne.io)",
