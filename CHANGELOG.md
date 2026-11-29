@@ -7,12 +7,19 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
+The first release: sign-in and access token checks for Effect 4 applications, on `@clavia-auth/core` `^0.3.0`, with
+typed errors, layers and `Schema` end to end. Node.js 22.12 or later. Tested against Clavia 0.6.1 and `edge`, end
+to end: an example Effect application signs in and refreshes in parallel across three processes without a replay,
+and an example Effect API accepts JWT, opaque and DPoP-bound tokens from Clavia and refuses each attack.
+
 ### Added
 
 - `ClaviaClient`: sign-in for an Effect 4 application on `@clavia-auth/core` (`^0.3.0`), as a service. `session`,
   `accessToken`, `fetch(url)`, `handle` and `hasSessionCookie` read the request being served from the context.
   `ClaviaClient.layer()` builds it from `Config` (`CLAVIA_ISSUER`, `CLAVIA_CLIENT_ID`, `CLAVIA_CLIENT_SECRET`,
-  `CLAVIA_APP_URL`, `CLAVIA_SESSION_KEY`, the secrets as `Config.redacted`); without stores, sessions are kept in
+  `CLAVIA_APP_URL`, `CLAVIA_SESSION_KEY`, the secrets as `Config.Redacted`); without stores, sessions are kept in
   memory, refused in production.
 - Refreshes serialised by a `Semaphore` in the process, on top of the store's lock across processes: fibres asking
   for a due token at once make one refresh.
@@ -25,3 +32,6 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
   refusal answered as the core renders it. `ClaviaVerifier` provides the verifier, and `verify()` checks a request
   outside an `HttpApi`. Effect marks `effect/http-api` unstable: an Effect minor version may need an update of this
   package.
+
+[Unreleased]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/clavia-auth/clavia-js-effect/releases/tag/v0.1.0

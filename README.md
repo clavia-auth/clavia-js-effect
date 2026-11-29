@@ -44,7 +44,7 @@ const Routes = Layer.mergeAll(
 export const { handler } = HttpRouter.toWebHandler(Routes);
 ```
 
-- **`ClaviaClient`** is a service: `session`, `accessToken`, `fetch(url)`, `handle` and `hasSessionCookie` read the request being served from the context. A `Layer` builds it from `Config`, the secrets read as `Config.redacted`. Without stores, sessions are kept in memory, for development only: that is refused when `NODE_ENV` is `production`.
+- **`ClaviaClient`** is a service: `session`, `accessToken`, `fetch(url)`, `handle` and `hasSessionCookie` read the request being served from the context. A `Layer` builds it from `Config`, the secrets read as `Config.Redacted`. Without stores, sessions are kept in memory, for development only: that is refused when `NODE_ENV` is `production`.
 - **Errors** are the core's, as `Data.TaggedError`s with the same `_tag`, in each effect's error channel: `SignInRefused`, `StepUpRequired`, `TokenRefused`, `ManagementError` (`ClaviaError`).
 - **Refreshes are serialised** by a `Semaphore` in the process, on top of the store's lock across processes: of twenty fibres asking for a due token at once, one refreshes and the others take its tokens.
 - **Interrupting** a `fetch` aborts the call.
