@@ -1,6 +1,6 @@
 import * as core from "@clavia-auth/core";
-import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
-import { Config, type ConfigError, Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
+import { Config, Context, Effect, Layer, Option, Redacted, Schema, Semaphore } from "effect";
 
 import { type ClaviaError, fromCore, type SignInRefused, type StepUpRequired } from "./errors.js";
 import { CurrentSession } from "./schema.js";
@@ -80,13 +80,15 @@ export interface ClaviaLayerOptions extends Partial<
  * });
  * ```
  */
-export class ClaviaClient extends Context.Tag("@clavia-auth/effect/ClaviaClient")<ClaviaClient, ClaviaClientService>() {
+export class ClaviaClient extends Context.Service<ClaviaClient, ClaviaClientService>()(
+  "@clavia-auth/effect/ClaviaClient",
+) {
   /**
    * The service from `Config` (`CLAVIA_ISSUER`, `CLAVIA_CLIENT_ID`, `CLAVIA_CLIENT_SECRET`, `CLAVIA_APP_URL`,
    * `CLAVIA_SESSION_KEY`, the secrets read as `Config.redacted`), each overridden by an option. Without stores, they
    * are kept in memory: for development only, refused when `NODE_ENV` is `production`.
    */
-  static layer(options: ClaviaLayerOptions = {}): Layer.Layer<ClaviaClient, ConfigError.ConfigError> {
+  static layer(options: ClaviaLayerOptions = {}): Layer.Layer<ClaviaClient, Config.ConfigError> {
     return Layer.effect(ClaviaClient, Effect.map(fromConfig(options), make));
   }
 
@@ -96,22 +98,22 @@ export class ClaviaClient extends Context.Tag("@clavia-auth/effect/ClaviaClient"
   }
 }
 
-function fromConfig(options: ClaviaLayerOptions): Effect.Effect<core.Clavia, ConfigError.ConfigError> {
+function fromConfig(options: ClaviaLayerOptions): Effect.Effect<core.Clavia, Config.ConfigError> {
   return Effect.gen(function* () {
     const given = <A>(value: A | undefined, config: Config.Config<A>) =>
       value === undefined ? config : Config.succeed(value);
-    const issuer = yield* given(options.issuer, Config.string("CLAVIA_ISSUER"));
-    const clientId = yield* given(options.clientId, Config.string("CLAVIA_CLIENT_ID"));
-    const appUrl = yield* given(options.appUrl, Config.string("CLAVIA_APP_URL"));
+    const issuer = yield* given(options.issuer, Config.String("CLAVIA_ISSUER"));
+    const clientId = yield* given(options.clientId, Config.String("CLAVIA_CLIENT_ID"));
+    const appUrl = yield* given(options.appUrl, Config.String("CLAVIA_APP_URL"));
     const clientSecret = yield* given(
       options.clientSecret === undefined ? undefined : revealed(options.clientSecret),
-      Config.map(Config.redacted("CLAVIA_CLIENT_SECRET"), Redacted.value),
+      Config.map(Config.Redacted("CLAVIA_CLIENT_SECRET"), Redacted.value),
     );
     const sessionKey = yield* given(
       options.sessionKey === undefined ? undefined : revealedKeys(options.sessionKey),
-      Config.map(Config.redacted("CLAVIA_SESSION_KEY"), (key) => revealedKeys(key)),
+      Config.map(Config.Redacted("CLAVIA_SESSION_KEY"), (key) => revealedKeys(key)),
     );
-    const production = (yield* Config.string("NODE_ENV").pipe(Config.withDefault("development"))) === "production";
+    const production = (yield* Config.String("NODE_ENV").pipe(Config.withDefault("development"))) === "production";
     const memory = { production };
 
     return yield* Effect.try({
@@ -206,7 +208,7 @@ function call<A, const Tags extends readonly ClaviaError["_tag"][]>(
   tags: Tags,
 ): Effect.Effect<A, Extract<ClaviaError, { readonly _tag: Tags[number] }>> {
   return Effect.tryPromise({ try: work, catch: (error) => error }).pipe(
-    Effect.catchAll((error) => {
+    Effect.catch((error) => {
       const mapped = fromCore(error);
 
       return mapped !== null && (tags as readonly string[]).includes(mapped._tag)
@@ -224,7 +226,7 @@ function call<A, const Tags extends readonly ClaviaError["_tag"][]>(
  * cookie names are its own: the whole `Cookie` header is the key.
  */
 function keyedSemaphore() {
-  const permits = new Map<string, { readonly semaphore: Effect.Semaphore; users: number }>();
+  const permits = new Map<string, { readonly semaphore: Semaphore.Semaphore; users: number }>();
 
   return <A, E, R>(request: Request, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> => {
     const key = request.headers.get("Cookie");
@@ -234,7 +236,7 @@ function keyedSemaphore() {
 
     return Effect.acquireUseRelease(
       Effect.sync(() => {
-        const entry = permits.get(key) ?? { semaphore: Effect.unsafeMakeSemaphore(1), users: 0 };
+        const entry = permits.get(key) ?? { semaphore: Semaphore.makeUnsafe(1), users: 0 };
         entry.users += 1;
         permits.set(key, entry);
 
@@ -281,4 +283,4 @@ export const optionalSession: Effect.Effect<
   Option.Option<CurrentSession>,
   never,
   ClaviaClient | HttpServerRequest.HttpServerRequest
-> = Effect.map(currentSession, Option.fromNullable);
+> = Effect.map(currentSession, Option.fromNullOr);

@@ -1,6 +1,7 @@
 import * as core from "@clavia-auth/core";
 import { dpopProver, fakeProvider } from "@clavia-auth/core/testing";
-import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup, HttpServer } from "@effect/platform";
+import { HttpRouter, HttpServer } from "effect/http";
+import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { Effect, Exit, Layer, Schema } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -8,14 +9,14 @@ import { ClaviaAuthentication, ClaviaVerifier, CurrentAccessToken, verify } from
 
 const API = "https://api.example.test";
 
-class ReadReports extends ClaviaAuthentication.Tag<ReadReports>()("ReadReports") {}
+class ReadReports extends ClaviaAuthentication.Service<ReadReports>()("ReadReports") {}
 
 const Reports = HttpApi.make("reports").add(
   HttpApiGroup.make("reports")
     .add(
-      HttpApiEndpoint.get("me", "/me").addSuccess(
-        Schema.Struct({ sub: Schema.NullOr(Schema.String), scopes: Schema.Array(Schema.String) }),
-      ),
+      HttpApiEndpoint.get("me", "/me", {
+        success: Schema.Struct({ sub: Schema.NullOr(Schema.String), scopes: Schema.Array(Schema.String) }),
+      }),
     )
     .middleware(ReadReports),
 );
@@ -38,12 +39,13 @@ async function setUp() {
   const group = HttpApiBuilder.group(Reports, "reports", (handlers) =>
     handlers.handle("me", () => Effect.map(CurrentAccessToken, (token) => ({ sub: token.sub, scopes: token.scopes }))),
   );
-  const live = HttpApiBuilder.api(Reports).pipe(
+  const live = HttpApiBuilder.layer(Reports).pipe(
     Layer.provide(group),
     Layer.provide(ClaviaAuthentication.layer(ReadReports, { scopes: ["read:reports"] })),
     Layer.provide(verifierLayer),
+    Layer.provide(HttpServer.layerServices),
   );
-  const { handler, dispose } = HttpApiBuilder.toWebHandler(Layer.mergeAll(live, HttpServer.layerContext));
+  const { handler, dispose } = HttpRouter.toWebHandler(live, { disableLogger: true });
   disposals.push(dispose);
 
   return { fake, handler, verifierLayer };

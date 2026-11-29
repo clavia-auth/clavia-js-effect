@@ -1,6 +1,6 @@
 import * as core from "@clavia-auth/core";
 import { fakeProvider, type FakeProviderOptions } from "@clavia-auth/core/testing";
-import { HttpServerRequest } from "@effect/platform";
+import { HttpServerRequest } from "effect/http";
 import { Cause, ConfigProvider, Effect, Exit, Layer, Option } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -43,15 +43,15 @@ async function setUp(options: ClaviaLayerOptions = {}, provider: FakeProviderOpt
     },
   };
   let api: ((request: Request) => Response) | null = null;
-  const config = ConfigProvider.fromMap(
-    new Map([
-      ["CLAVIA_ISSUER", fake.issuer],
-      ["CLAVIA_CLIENT_ID", fake.clientId],
-      ["CLAVIA_CLIENT_SECRET", fake.clientSecret],
-      ["CLAVIA_APP_URL", APP],
-      ["CLAVIA_SESSION_KEY", KEY],
-    ]),
-  );
+  const config = ConfigProvider.fromEnv({
+    env: {
+      CLAVIA_ISSUER: fake.issuer,
+      CLAVIA_CLIENT_ID: fake.clientId,
+      CLAVIA_CLIENT_SECRET: fake.clientSecret,
+      CLAVIA_APP_URL: APP,
+      CLAVIA_SESSION_KEY: KEY,
+    },
+  });
   const layer = ClaviaClient.layer({
     sessions,
     attempts: core.memoryAttemptStore({ production: false, clock: time }),
@@ -66,7 +66,7 @@ async function setUp(options: ClaviaLayerOptions = {}, provider: FakeProviderOpt
       return fake.fetch(input, init);
     },
     ...options,
-  }).pipe(Layer.provide(Layer.setConfigProvider(config)));
+  }).pipe(Layer.provide(ConfigProvider.layer(config)));
 
   const run = <A, E>(
     effect: Effect.Effect<A, E, ClaviaClient | HttpServerRequest.HttpServerRequest>,
@@ -125,7 +125,7 @@ describe("ClaviaClient.layer", () => {
   });
 
   it("fails with a ConfigError when a setting is missing", async () => {
-    const layer = ClaviaClient.layer().pipe(Layer.provide(Layer.setConfigProvider(ConfigProvider.fromMap(new Map()))));
+    const layer = ClaviaClient.layer().pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
 
     const exit = await Effect.runPromiseExit(Effect.provide(ClaviaClient, layer));
 
@@ -141,7 +141,7 @@ describe("ClaviaClient.layer", () => {
       clientSecret: fake.clientSecret,
       appUrl: APP,
       sessionKey: KEY,
-    }).pipe(Layer.provide(Layer.setConfigProvider(ConfigProvider.fromMap(new Map([["NODE_ENV", "production"]])))));
+    }).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: { NODE_ENV: "production" } }))));
 
     const exit = await Effect.runPromiseExit(Effect.provide(ClaviaClient, layer));
 

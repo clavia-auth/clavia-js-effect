@@ -58,9 +58,9 @@ export const AccessToken = Schema.Struct({
   jkt: Schema.NullOr(Schema.String),
   /** When it expires, in seconds since the epoch, or `null`. */
   expiresAt: Schema.NullOr(Schema.Number),
-  checkedBy: Schema.Literal("jwt", "introspection"),
+  checkedBy: Schema.Literals(["jwt", "introspection"]),
   /** Every claim, as read. */
-  claims: Schema.Record({ key: Schema.String, value: Schema.Unknown }),
+  claims: Schema.Record(Schema.String, Schema.Unknown),
 });
 
 /** An accepted access token, decoded by {@link AccessToken}. */
