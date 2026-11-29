@@ -19,10 +19,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      # Documentation alone (*.md) is read by Prettier only: it checks the files changed, the other steps are
+      # skipped, and the job still reports.
+      - id: changes
+        uses: ./.github/actions/documentation-only
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm run build
+      - if: steps.changes.outputs.code == 'true'
+        run: npm run check
+      - name: Prettier, on the documentation changed
+        if: steps.changes.outputs.code == 'false' && steps.changes.outputs.files != ''
+        env:
+          FILES: ${{ steps.changes.outputs.files }}
+        run: printf '%s\n' "$FILES" | xargs -d '\n' npx prettier --check --
+      - if: steps.changes.outputs.code == 'true'
+        run: npm run build
