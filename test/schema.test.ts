@@ -1,4 +1,4 @@
-// The schemas the core's values are decoded with: what an older core gives still decodes.
+// The schemas the core's values are decoded with.
 
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
@@ -20,13 +20,13 @@ const token = {
 };
 
 describe("AccessToken", () => {
-  it("decodes machine when the core gives it", () => {
+  it("decodes machine", () => {
     expect(decode({ ...token, machine: true }).machine).toBe(true);
     expect(decode({ ...token, machine: false }).machine).toBe(false);
   });
 
-  it("decodes a token from a core that doesn't give machine yet", () => {
-    expect(decode(token).machine).toBeUndefined();
+  it("refuses a token without machine: every core in the peer range gives it", () => {
+    expect(() => decode(token)).toThrow();
   });
 
   it("refuses a machine that isn't a boolean", () => {
