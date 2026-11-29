@@ -7,6 +7,17 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+`@clavia-auth/core` 0.6 is accepted too. It checks a back-channel logout token without calling the issuer, and holds
+ID and logout tokens to the algorithm the client is registered with (`idTokenSigningAlgorithm`, RS256 by default),
+which this package passes through like every core option. Tested against Clavia 0.6.1 and `edge`, on core 0.6.
+
+### Changed
+
+- `@clavia-auth/core` 0.6 is accepted (`^0.4.0 || ^0.5.0 || ^0.6.0`). An issuer that signs with anything but RS256 needs
+  `idTokenSigningAlgorithm` set, as core 0.6 says; Clavia signs with RS256.
+
 ## [0.2.0] - 2026-11-29
 
 `AccessToken.machine` tells a client acting as itself from a person's token, on `@clavia-auth/core` `^0.4.0`, whose
@@ -49,6 +60,7 @@ and an example Effect API accepts JWT, opaque and DPoP-bound tokens from Clavia 
   outside an `HttpApi`. Effect marks `effect/http-api` unstable: an Effect minor version may need an update of this
   package.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/clavia-auth/clavia-js-effect/releases/tag/v0.1.0
