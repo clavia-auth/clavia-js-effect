@@ -43,13 +43,19 @@ export type CurrentSession = typeof CurrentSession.Type;
  * @example
  * ```ts
  * const token = yield* CurrentAccessToken;
- * if (token.sub === null) yield* Effect.log(`a machine: ${token.clientId}`);
+ * if (token.machine === true) yield* Effect.log(`a client acting as itself: ${token.clientId}`);
  * ```
  */
 export const AccessToken = Schema.Struct({
   /** The person the token acts for, or `null` for a machine acting as itself. */
   sub: Schema.NullOr(Schema.String),
   clientId: Schema.NullOr(Schema.String),
+  /**
+   * Whether it is a client acting as itself: its `sub` is its `client_id` (RFC 9068 §2.2). A route's `acr` and
+   * `maxAge` spare it, having no person to step up. Absent with a `@clavia-auth/core` older than the one that gives
+   * it: a `sub` of `null` alone doesn't tell, since a token with no `sub` has one too.
+   */
+  machine: Schema.optional(Schema.Boolean),
   scopes: Schema.Array(Schema.String),
   /** When the person signed in, in seconds since the epoch (`auth_time`), or `null`. */
   authTime: Schema.NullOr(Schema.Number),
