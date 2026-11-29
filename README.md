@@ -2,7 +2,7 @@
 
 `@clavia-auth/effect` · [npm](https://www.npmjs.com/package/@clavia-auth/effect)
 
-The Clavia SDK for applications built with [Effect](https://effect.website) 4, on [`@clavia-auth/core`](https://github.com/clavia-auth/clavia-js-core): sign-in with the session on the server and refreshes serialised, typed errors, claims decoded with `Schema`, and an `HttpApi` middleware checking access tokens. No protocol logic lives here; every rule is the core's.
+The Clavia SDK, for applications built with [Effect](https://effect.website) 4, on [`@clavia-auth/core`](https://github.com/clavia-auth/clavia-js-core): sign-in with the session on the server and refreshes serialised, typed errors, claims decoded with `Schema`, and an `HttpApi` middleware checking access tokens. No protocol logic lives here; every rule is the core's.
 
 ```bash
 npm install @clavia-auth/effect @clavia-auth/core effect
