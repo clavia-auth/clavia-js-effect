@@ -2,10 +2,10 @@
 
 `@clavia-auth/effect` · [npm](https://www.npmjs.com/package/@clavia-auth/effect)
 
-The Clavia SDK for applications built with [Effect](https://effect.website) 3, on [`@clavia-auth/core`](https://github.com/clavia-auth/clavia-js-core): sign-in with the session on the server and refreshes serialised, typed errors, claims decoded with `Schema`, and an `HttpApi` middleware checking access tokens. No protocol logic lives here; every rule is the core's.
+The Clavia SDK for applications built with [Effect](https://effect.website) 4, on [`@clavia-auth/core`](https://github.com/clavia-auth/clavia-js-core): sign-in with the session on the server and refreshes serialised, typed errors, claims decoded with `Schema`, and an `HttpApi` middleware checking access tokens. No protocol logic lives here; every rule is the core's.
 
 ```bash
-npm install @clavia-auth/effect @clavia-auth/core effect @effect/platform
+npm install @clavia-auth/effect @clavia-auth/core effect
 ```
 
 ## Signing people in
@@ -21,23 +21,27 @@ const ClaviaLive = ClaviaClient.layer({
   replayCache: redisReplayCache(redis),
 });
 
-const router = HttpRouter.empty.pipe(
+const Routes = Layer.mergeAll(
   // sign-in, the callback, sign-out and back-channel logout
-  HttpRouter.all(
+  HttpRouter.add(
+    "*",
     "/auth/*",
     Effect.flatMap(ClaviaClient, (clavia) => clavia.handle),
   ),
-  HttpRouter.get(
+  HttpRouter.add(
+    "GET",
     "/report",
     Effect.gen(function* () {
       const clavia = yield* ClaviaClient;
       const response = yield* clavia.fetch("https://reports.example.com/api"); // fails with StepUpRequired | SignInRefused
       return response === null
         ? HttpServerResponse.redirect("/auth/sign-in?return_to=/report")
-        : HttpServerResponse.raw(response.body);
+        : HttpServerResponse.fromWeb(response);
     }),
   ),
-);
+).pipe(Layer.provide(ClaviaLive), Layer.provide(HttpServer.layerServices));
+
+export const { handler } = HttpRouter.toWebHandler(Routes);
 ```
 
 - **`ClaviaClient`** is a service: `session`, `accessToken`, `fetch(url)`, `handle` and `hasSessionCookie` read the request being served from the context. A `Layer` builds it from `Config`, the secrets read as `Config.redacted`. Without stores, sessions are kept in memory, for development only: that is refused when `NODE_ENV` is `production`.
@@ -50,26 +54,33 @@ const router = HttpRouter.empty.pipe(
 ```ts
 import { ClaviaAuthentication, ClaviaVerifier, CurrentAccessToken } from "@clavia-auth/effect";
 
-class ReadReports extends ClaviaAuthentication.Tag<ReadReports>()("ReadReports") {}
+class ReadReports extends ClaviaAuthentication.Service<ReadReports>()("ReadReports") {}
 
 const Api = HttpApi.make("reports").add(
-  HttpApiGroup.make("reports").add(HttpApiEndpoint.get("list", "/reports").addSuccess(Reports)).middleware(ReadReports),
+  HttpApiGroup.make("reports")
+    .add(HttpApiEndpoint.get("list", "/reports", { success: Reports }))
+    .middleware(ReadReports),
 );
 
 const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
   handlers.handle("list", () => Effect.flatMap(CurrentAccessToken, (token) => listReportsOf(token.sub))),
 );
 
-const ApiLive = HttpApiBuilder.api(Api).pipe(
+const ApiLive = HttpApiBuilder.layer(Api).pipe(
   Layer.provide(ReportsLive),
   Layer.provide(ClaviaAuthentication.layer(ReadReports, { scopes: ["read:reports"] })),
   Layer.provide(
     ClaviaVerifier.layer({ audience: "https://reports.example.com", url: "https://reports.example.com", replayCache }),
   ),
+  Layer.provide(HttpServer.layerServices),
 );
+
+export const { handler } = HttpRouter.toWebHandler(ApiLive);
 ```
 
-The token is checked by `@clavia-auth/core/api`: a JWT by the issuer's keys or an opaque token by introspection, the DPoP binding, `aud` before any scope. A refusal is answered as the core renders it, with its status and its `WWW-Authenticate` challenge, and never reaches the handler. One middleware tag per set of requirements, since a DPoP proof is accepted once. `verify(request, options)` does the same outside an `HttpApi`, failing with `TokenRefused`.
+The token is checked by `@clavia-auth/core/api`: a JWT by the issuer's keys or an opaque token by introspection, the DPoP binding, `aud` before any scope. A refusal is answered as the core renders it, with its status and its `WWW-Authenticate` challenge, and never reaches the handler. One middleware class per set of requirements, since a DPoP proof is accepted once. `verify(request, options)` does the same outside an `HttpApi`, failing with `TokenRefused`.
+
+`effect/http` and `effect/http-api`, which this package builds on, are marked unstable by Effect: an Effect minor version may need an update of this package.
 
 Every SDK follows the standards only, configures itself from the issuer, and depends on nothing specific to Clavia, so it can be certified with the OpenID Foundation's relying-party tests.
 

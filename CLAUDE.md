@@ -10,7 +10,7 @@ This repository is the Clavia SDK for applications built with [Effect](https://e
 
 **Status: first slice.** The SDKs are designed in clavia#224 (`docs/design/sdks.md` in clavia). The package, its
 toolchain, `ClaviaClient`, the tagged errors, the `Schema` claims and the `HttpApi` middleware are here (slice 8),
-on `@clavia-auth/core` `^0.3.0` and Effect 3.
+on `@clavia-auth/core` `^0.3.0` and Effect 4.
 
 ## Working agreements
 
@@ -50,8 +50,10 @@ on `@clavia-auth/core` `^0.3.0` and Effect 3.
   tokens), RFC 7662 (introspection), RFC 9470 (step-up), Back-Channel Logout 1.0. The SDK configures itself from
   the issuer and works with any conformant server; cite the section a non-obvious decision follows.
 - **Built on `@clavia-auth/core`** (clavia-js-core): protocol logic lives there, never here. This package gives it an Effect-native surface.
-- **Effect is a peer dependency**, never bundled: Effect 3 and `@effect/platform`, as the design states (§2,
-  _Runtimes_). Effect 4 merges `@effect/platform` into `effect`: moving to it is a design change first.
+- **Effect is a peer dependency**, never bundled: `effect` 4 alone, as the design states (§2, _Runtimes_); its
+  HTTP modules are `effect/http` and `effect/http-api`. Effect marks those modules unstable, so an Effect minor
+  version may need this package updated: the CI and end-to-end runs on Dependabot's update show it. A new Effect
+  major is a design change first.
 - **Clavia's security invariants hold on the client side too**: PKCE (S256) always; redirect URIs and issuers
   compared exactly; a refresh token used once; secrets and tokens never logged.
 - **Depends on**: clavia-js-core.

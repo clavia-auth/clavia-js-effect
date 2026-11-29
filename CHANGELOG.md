@@ -9,7 +9,7 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
 
 ### Added
 
-- `ClaviaClient`: sign-in for an Effect application on `@clavia-auth/core` (`^0.3.0`), as a service. `session`,
+- `ClaviaClient`: sign-in for an Effect 4 application on `@clavia-auth/core` (`^0.3.0`), as a service. `session`,
   `accessToken`, `fetch(url)`, `handle` and `hasSessionCookie` read the request being served from the context.
   `ClaviaClient.layer()` builds it from `Config` (`CLAVIA_ISSUER`, `CLAVIA_CLIENT_ID`, `CLAVIA_CLIENT_SECRET`,
   `CLAVIA_APP_URL`, `CLAVIA_SESSION_KEY`, the secrets as `Config.redacted`); without stores, sessions are kept in
@@ -20,6 +20,8 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
   `TokenRefused`, `ManagementError` (`ClaviaError`, `fromCore`).
 - `Person`, `CurrentSession` and `AccessToken`, as `Schema`s: what the session and an accepted token are decoded
   with.
-- `ClaviaAuthentication`: an `HttpApi` middleware checking access tokens on `@clavia-auth/core/api`, the accepted
-  one in the context as `CurrentAccessToken`, a refusal answered as the core renders it. `ClaviaVerifier` provides
-  the verifier, and `verify()` checks a request outside an `HttpApi`.
+- `ClaviaAuthentication`: an `HttpApi` middleware checking access tokens on `@clavia-auth/core/api`, one class per
+  set of requirements (`ClaviaAuthentication.Service`), the accepted token provided as `CurrentAccessToken`, a
+  refusal answered as the core renders it. `ClaviaVerifier` provides the verifier, and `verify()` checks a request
+  outside an `HttpApi`. Effect marks `effect/http-api` unstable: an Effect minor version may need an update of this
+  package.
