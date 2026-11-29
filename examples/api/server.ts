@@ -1,4 +1,4 @@
-// An Effect API checking Clavia's access tokens: an @effect/platform HttpApi, with ClaviaAuthentication as its
+// An Effect API checking Clavia's access tokens: an Effect 4 HttpApi, with ClaviaAuthentication as its
 // middleware on @clavia-auth/core/api. Run it with `node examples/api/server.ts` after `npm run build`;
 // examples/api/README.md says what to set.
 
@@ -6,7 +6,8 @@ import { memoryReplayCache } from "@clavia-auth/core";
 import { createVerifier } from "@clavia-auth/core/api";
 import { redisReplayCache } from "@clavia-auth/core/redis";
 import { ClaviaAuthentication, ClaviaVerifier, CurrentAccessToken } from "@clavia-auth/effect";
-import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup, HttpServer } from "@effect/platform";
+import { HttpRouter, HttpServer } from "effect/http";
+import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { Effect, Layer, Schema } from "effect";
 import { Redis } from "ioredis";
 
@@ -32,8 +33,8 @@ const verifier = createVerifier({
 });
 
 /** Reading reports takes `read:reports`, writing them `write:reports`: one middleware each. */
-class ReadReports extends ClaviaAuthentication.Tag<ReadReports>()("ReadReports") {}
-class WriteReports extends ClaviaAuthentication.Tag<WriteReports>()("WriteReports") {}
+class ReadReports extends ClaviaAuthentication.Service<ReadReports>()("ReadReports") {}
+class WriteReports extends ClaviaAuthentication.Service<WriteReports>()("WriteReports") {}
 
 /** Who the token acts for and how it was checked; never the token itself. */
 const Caller = Schema.Struct({
@@ -46,11 +47,13 @@ const Caller = Schema.Struct({
 
 const Reports = HttpApi.make("reports")
   .add(
-    HttpApiGroup.make("read").add(HttpApiEndpoint.get("list", "/reports").addSuccess(Caller)).middleware(ReadReports),
+    HttpApiGroup.make("read")
+      .add(HttpApiEndpoint.get("list", "/reports", { success: Caller }))
+      .middleware(ReadReports),
   )
   .add(
     HttpApiGroup.make("write")
-      .add(HttpApiEndpoint.post("write", "/reports").addSuccess(Caller))
+      .add(HttpApiEndpoint.post("write", "/reports", { success: Caller }))
       .middleware(WriteReports),
   );
 
@@ -62,15 +65,16 @@ const caller = Effect.map(CurrentAccessToken, (token) => ({
   bound: token.jkt !== null,
 }));
 
-const ApiLive = HttpApiBuilder.api(Reports).pipe(
+const ApiLive = HttpApiBuilder.layer(Reports).pipe(
   Layer.provide(HttpApiBuilder.group(Reports, "read", (handlers) => handlers.handle("list", () => caller))),
   Layer.provide(HttpApiBuilder.group(Reports, "write", (handlers) => handlers.handle("write", () => caller))),
   Layer.provide(ClaviaAuthentication.layer(ReadReports, { scopes: ["read:reports"] })),
   Layer.provide(ClaviaAuthentication.layer(WriteReports, { scopes: ["write:reports"] })),
   Layer.provide(Layer.succeed(ClaviaVerifier, verifier)),
+  Layer.provide(HttpServer.layerServices),
 );
 
-const { handler } = HttpApiBuilder.toWebHandler(Layer.mergeAll(ApiLive, HttpServer.layerContext));
+const { handler } = HttpRouter.toWebHandler(ApiLive, { disableLogger: true });
 const metadata = verifier.metadataRoute();
 const metadataPath = new URL(verifier.metadataUrl).pathname;
 

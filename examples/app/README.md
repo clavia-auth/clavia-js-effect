@@ -1,6 +1,6 @@
 # The Effect application example
 
-An Effect application signing people in with Clavia: an `@effect/platform` router behind Node.js's HTTP server, with `ClaviaClient` from a `Layer` built from `Config`. The end-to-end tests run it against Clavia's stack (`test/e2e/sign-in.test.ts`).
+An Effect 4 application signing people in with Clavia: one HTTP handler (`effect/http`) behind Node.js's HTTP server, with `ClaviaClient` from a `Layer` built from `Config`. The end-to-end tests run it against Clavia's stack (`test/e2e/sign-in.test.ts`).
 
 ```bash
 npm run build

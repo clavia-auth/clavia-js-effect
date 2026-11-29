@@ -1,4 +1,4 @@
-// An Effect application signing people in with Clavia: an @effect/platform router, with ClaviaClient from a Layer
+// An Effect application signing people in with Clavia: one Effect 4 HTTP handler, with ClaviaClient from a Layer
 // built from Config. Run it with `node examples/app/server.ts` (Node.js 22.18 or later runs TypeScript as it is)
 // after `npm run build`; examples/app/README.md says what to set.
 
@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 
 import { redisAttemptStore, redisReplayCache, redisSessionStore } from "@clavia-auth/core/redis";
 import { ClaviaClient, currentSession } from "@clavia-auth/effect";
-import { HttpApp, HttpRouter, HttpServerResponse } from "@effect/platform";
+import { HttpEffect, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { Effect } from "effect";
 import { Redis } from "ioredis";
 
@@ -41,41 +41,42 @@ const page = (body: string) =>
     `<!doctype html><html><head><title>Clavia Effect example</title></head><body>${body}</body></html>`,
   );
 
-const router = HttpRouter.empty.pipe(
+/** The pages, by path: one effect for the whole application, with ClaviaClient built once for the process. */
+const app = Effect.gen(function* () {
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const path = new URL(request.url, "http://localhost").pathname;
+  const clavia = yield* ClaviaClient;
+
   // Sign-in, the callback, sign-out and back-channel logout: the core answers them.
-  HttpRouter.all(
-    "/auth/*",
-    Effect.flatMap(ClaviaClient, (clavia) => clavia.handle),
-  ),
-  HttpRouter.get(
-    "/",
-    Effect.map(currentSession, (session) =>
-      page(
-        session === null
-          ? '<p>Signed out.</p><a href="/auth/sign-in?return_to=/">Sign in</a>'
-          : `<p id="person">${escape(session.person.name ?? session.person.sub)}</p>` +
-              '<form method="post" action="/auth/sign-out"><button type="submit">Sign out</button></form>',
-      ),
-    ),
-  ),
+  if (path.startsWith("/auth/")) {
+    return yield* clavia.handle;
+  }
+  if (path === "/") {
+    const session = yield* currentSession;
+
+    return page(
+      session === null
+        ? '<p>Signed out.</p><a href="/auth/sign-in?return_to=/">Sign in</a>'
+        : `<p id="person">${escape(session.person.name ?? session.person.sub)}</p>` +
+            '<form method="post" action="/auth/sign-out"><button type="submit">Sign out</button></form>',
+    );
+  }
   // Twenty fibres ask for the access token at once: when it is due, one refreshes and the others take its tokens.
   // The page shows their fingerprints, never a token.
-  HttpRouter.get(
-    "/tokens",
-    Effect.gen(function* () {
-      const clavia = yield* ClaviaClient;
-      const tokens = yield* Effect.all(
-        Array.from({ length: 20 }, () =>
-          clavia.accessToken.pipe(Effect.catchTag("SignInRefused", () => Effect.succeed(null))),
-        ),
-        { concurrency: "unbounded" },
-      );
+  if (path === "/tokens") {
+    const tokens = yield* Effect.all(
+      Array.from({ length: 20 }, () =>
+        clavia.accessToken.pipe(Effect.catchTag("SignInRefused", () => Effect.succeed(null))),
+      ),
+      { concurrency: "unbounded" },
+    );
 
-      return page(tokens.map((token) => `<span class="fingerprint">${fingerprint(token)}</span>`).join(" "));
-    }),
-  ),
-);
+    return page(tokens.map((token) => `<span class="fingerprint">${fingerprint(token)}</span>`).join(" "));
+  }
 
-const { handler } = HttpApp.toWebHandlerLayer(router, ClaviaLive);
+  return HttpServerResponse.text("Not found.", { status: 404 });
+});
+
+const { handler } = HttpEffect.toWebHandlerLayer(app, ClaviaLive);
 
 serve((request) => handler(request), Number(optional("PORT") ?? "3000"), "The example application");

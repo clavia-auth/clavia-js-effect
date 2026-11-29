@@ -1,6 +1,6 @@
 # The Effect API example
 
-An Effect API checking Clavia's access tokens: an `@effect/platform` `HttpApi`, with `ClaviaAuthentication` as its middleware. `GET /reports` takes `read:reports`, `POST /reports` takes `write:reports`; both answer who the token acts for and how it was checked, never the token. The end-to-end tests run it against Clavia's stack (`test/e2e/api.test.ts`).
+An Effect 4 API checking Clavia's access tokens: an `HttpApi` (`effect/http-api`), with `ClaviaAuthentication` as its middleware. `GET /reports` takes `read:reports`, `POST /reports` takes `write:reports`; both answer who the token acts for and how it was checked, never the token. The end-to-end tests run it against Clavia's stack (`test/e2e/api.test.ts`).
 
 ```bash
 npm run build
