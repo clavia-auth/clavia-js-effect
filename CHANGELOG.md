@@ -7,6 +7,18 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
+`@clavia-auth/core` 0.7 is accepted too. Tested against Clavia 0.6.1 and `edge`, on core 0.7.
+
+### Changed
+
+- `@clavia-auth/core` 0.7 is accepted (`^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0`). Nothing to change. With it,
+  `GET /auth/sign-in?login_hint=ada@example.com` passes the address on to the issuer through `handle`, which hands
+  the core the request as the browser sent it (OpenID Connect Core §3.1.2.1); Clavia reads it from its release after
+  0.6.1 (clavia-auth/clavia#298). The keys that check a back-channel logout token are fetched again once they are an
+  hour old.
+
 ## [0.3.0] - 2026-11-30
 
 `@clavia-auth/core` 0.6 is accepted too. It checks a back-channel logout token without calling the issuer, and holds
@@ -60,7 +72,8 @@ and an example Effect API accepts JWT, opaque and DPoP-bound tokens from Clavia 
   outside an `HttpApi`. Effect marks `effect/http-api` unstable: an Effect minor version may need an update of this
   package.
 
-[Unreleased]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/clavia-auth/clavia-js-effect/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/clavia-auth/clavia-js-effect/releases/tag/v0.1.0

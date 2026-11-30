@@ -1,6 +1,6 @@
 {
   "name": "@clavia-auth/effect",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Clavia for Effect applications: a ClaviaClient service, typed errors, Schema claims and an HttpApi middleware, on @clavia-auth/core.",
   "license": "BSD-3-Clause",
   "author": "Phayne Limited (https://phayne.io)",
@@ -55,11 +55,11 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@clavia-auth/core": "^0.4.0 || ^0.5.0 || ^0.6.0",
+    "@clavia-auth/core": "^0.4.0 || ^0.5.0 || ^0.6.0 || ^0.7.0",
     "effect": "^4.1.7"
   },
   "devDependencies": {
-    "@clavia-auth/core": "^0.6.0",
+    "@clavia-auth/core": "^0.7.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
     "effect": "^4.1.7",
