@@ -20,6 +20,29 @@ export interface ClaviaClientService {
    */
   readonly accessToken: Effect.Effect<string | null, SignInRefused, HttpServerRequest.HttpServerRequest>;
   /**
+   * The session's ID token, compact, as the issuer returned it at sign-in or at the last refresh that brought one,
+   * or `null` without a session. It reads the session as `session` does and refreshes nothing: an ID token past its
+   * `exp` is still returned, since it still records the sign-in. Server-side only: never send it to the browser.
+   *
+   * An ID token proves the sign-in to this client (its `aud` is the client); it is not a credential for an API:
+   * call an API with `accessToken` or `fetch`. It is for showing a person their own sign-in, or for an
+   * `id_token_hint` (OpenID Connect Core §3.1.2.1). A refresh that returns one replaces it once it passes OpenID
+   * Connect Core §12.2's checks; one that fails them ends the session, and this is then `null`.
+   *
+   * @example
+   * ```ts
+   * import { decodeJwt } from "jose";
+   *
+   * const signedIn = Effect.gen(function* () {
+   *   const clavia = yield* ClaviaClient;
+   *   const idToken = yield* clavia.idToken;
+   *   // who signed in, and when, read from a token the core has already checked
+   *   return idToken === null ? null : decodeJwt(idToken).auth_time;
+   * });
+   * ```
+   */
+  readonly idToken: Effect.Effect<string | null, never, HttpServerRequest.HttpServerRequest>;
+  /**
    * Calls an API with the session's access token (with a DPoP proof when `dpop` is on), or `null` without a
    * session. An API asking for a stronger sign-in fails with `StepUpRequired`. Interrupting the effect aborts the
    * call.
@@ -168,6 +191,7 @@ function make(clavia: core.Clavia): ClaviaClientService {
     ),
     // The token first, under the permit (a refresh, if one is due, happens there, once); then the call itself,
     // outside it, so a browser's API calls still run side by side.
+    idToken: Effect.flatMap(webRequest, (request) => call(() => clavia.idToken(request), [] as const)),
     fetch: (input, init) =>
       Effect.flatMap(webRequest, (request) =>
         serialised(
