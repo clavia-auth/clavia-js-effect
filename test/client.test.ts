@@ -226,6 +226,92 @@ describe("the access token", () => {
   });
 });
 
+describe("the ID token", () => {
+  const idToken = Effect.flatMap(ClaviaClient, (clavia) => clavia.idToken);
+  const accessToken = Effect.flatMap(ClaviaClient, (clavia) => clavia.accessToken);
+  const claims = (token: string | null) =>
+    JSON.parse(Buffer.from((token ?? "").split(".")[1] ?? "", "base64url").toString()) as Record<string, unknown>;
+
+  it("is the session's compact ID token, for the person signed in", async () => {
+    const { run, signIn, fake } = await setUp();
+    const { request } = await signIn();
+
+    const exit = await run(idToken, request());
+    const session = await run(currentSession, request());
+
+    const token = Exit.isSuccess(exit) ? exit.value : null;
+    expect(token?.split(".")).toHaveLength(3);
+    expect(claims(token)).toMatchObject({
+      iss: fake.issuer,
+      aud: fake.clientId,
+      sub: Exit.isSuccess(session) ? session.value?.person.sub : undefined,
+    });
+  });
+
+  it("is null without a session", async () => {
+    const { run } = await setUp();
+
+    expect(await run(idToken, new Request(`${APP}/reports`))).toStrictEqual(Exit.succeed(null));
+  });
+
+  it("refreshes nothing, and is still returned past its expiry", async () => {
+    const { run, signIn, fake, time } = await setUp();
+    const { request } = await signIn();
+    const before = await run(idToken, request());
+    time.advance(120 * MINUTE);
+
+    const after = await run(idToken, request());
+
+    expect(after).toStrictEqual(before);
+    expect(fake.refreshes).toBe(0);
+  });
+
+  it("is the new one after a refresh that returned one", async () => {
+    const { run, signIn, fake, time } = await setUp();
+    const { request } = await signIn();
+    const first = await run(idToken, request());
+    time.advance(5 * MINUTE);
+    await run(accessToken, request());
+
+    const exit = await run(idToken, request());
+
+    expect(fake.refreshes).toBe(1);
+    const token = Exit.isSuccess(exit) ? exit.value : null;
+    expect(token).not.toBeNull();
+    expect(exit).not.toStrictEqual(first);
+    expect(claims(token).sub).toBe(claims(Exit.isSuccess(first) ? first.value : null).sub);
+    expect(claims(token).iat).toBeGreaterThan(claims(Exit.isSuccess(first) ? first.value : null).iat as number);
+  });
+
+  it("is kept after a refresh that returned none", async () => {
+    const { run, signIn, fake, time } = await setUp({}, { idTokenOnRefresh: false });
+    const { request } = await signIn();
+    const first = await run(idToken, request());
+    time.advance(5 * MINUTE);
+    await run(accessToken, request());
+
+    expect(fake.refreshes).toBe(1);
+    expect(await run(idToken, request())).toStrictEqual(first);
+  });
+
+  it("is null once a refresh returned one that fails OpenID Connect Core §12.2's checks: the session ended", async () => {
+    const refused: string[] = [];
+    const { run, signIn, fake, time } = await setUp({
+      onRefreshRefused: (error) => {
+        refused.push(error.reason);
+      },
+    });
+    const { request } = await signIn();
+    time.advance(5 * MINUTE);
+    fake.next.idToken = { claims: { sub: "usr_someone_else" } };
+
+    expect(await run(accessToken, request())).toStrictEqual(Exit.succeed(null));
+    expect(await run(idToken, request())).toStrictEqual(Exit.succeed(null));
+    expect(await run(currentSession, request())).toStrictEqual(Exit.succeed(null));
+    expect(refused).toStrictEqual(["provider_error"]);
+  });
+});
+
 describe("fetch", () => {
   it("calls an API with the session's token", async () => {
     const { run, signIn, api } = await setUp();

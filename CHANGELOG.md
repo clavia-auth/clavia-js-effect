@@ -7,6 +7,20 @@ All notable changes to `@clavia-auth/effect` are written here. The format follow
 
 ## [Unreleased]
 
+### Added
+
+- **`clavia.idToken`** (#22): the session's compact ID token, or `null` without a session, an Effect beside
+  `accessToken` on `@clavia-auth/core`'s `idToken()`. It reads the session as `session` does and refreshes nothing.
+  It proves the sign-in to the application (to show a person their own sign-in, or as an `id_token_hint`) and is
+  not a credential for an API.
+
+### Changed
+
+- **`@clavia-auth/core` 0.9 is required** (`^0.9.0`), for `idToken()`. With it, an ID token a refresh returns is
+  held to OpenID Connect Core §12.2: one that passes replaces the session's, one that fails ends the session
+  (`accessToken` and `idToken` are then `null`) where it used to fail with `SignInRefused`; `onRefreshRefused`, a core
+  option passed through, is told. Clavia returns no ID token at a refresh: nothing changes against it.
+
 ## [0.3.1] - 2026-12-01
 
 `@clavia-auth/core` 0.7 is accepted too. Tested against Clavia 0.6.1 and `edge`, on core 0.7.
