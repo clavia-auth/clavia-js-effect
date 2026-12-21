@@ -55,11 +55,11 @@
     "prepublishOnly": "npm run build"
   },
   "peerDependencies": {
-    "@clavia-auth/core": "^0.9.0",
+    "@clavia-auth/core": "^0.21.1",
     "effect": "^4.1.7"
   },
   "devDependencies": {
-    "@clavia-auth/core": "^0.9.0",
+    "@clavia-auth/core": "^0.21.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
     "effect": "^4.1.7",
